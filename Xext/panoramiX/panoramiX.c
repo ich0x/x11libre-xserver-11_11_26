@@ -108,6 +108,8 @@ static void PanoramiXResetProc(ExtensionEntry *);
 int (*SavedProcVector[256]) (ClientPtr client) = {
 NULL,};
 
+static int (*SavedSwappedChangeWindowAttributesProc)(ClientPtr client);
+
 static DevPrivateKeyRec PanoramiXGCKeyRec;
 static DevPrivateKeyRec PanoramiXScreenKeyRec;
 
@@ -511,6 +513,11 @@ PanoramiXExtensionInit(void)
     for (i = 256; i--;)
         SavedProcVector[i] = ProcVector[i];
 
+    SavedSwappedChangeWindowAttributesProc =
+        SwappedProcVector[X_ChangeWindowAttributes];
+    SwappedProcVector[X_ChangeWindowAttributes] =
+        PanoramiXChangeWindowAttributes;
+
     ProcVector[X_CreateWindow] = PanoramiXCreateWindow;
     ProcVector[X_ChangeWindowAttributes] = PanoramiXChangeWindowAttributes;
     ProcVector[X_DestroyWindow] = PanoramiXDestroyWindow;
@@ -873,6 +880,8 @@ PanoramiXResetProc(ExtensionEntry * extEntry)
     screenInfo.numScreens = PanoramiXNumScreens;
     for (i = 256; i--;)
         ProcVector[i] = SavedProcVector[i];
+    SwappedProcVector[X_ChangeWindowAttributes] =
+        SavedSwappedChangeWindowAttributesProc;
 }
 
 int
