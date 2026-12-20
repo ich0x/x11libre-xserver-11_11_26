@@ -108,6 +108,11 @@ static void PanoramiXResetProc(ExtensionEntry *);
 int (*SavedProcVector[256]) (ClientPtr client) = {
 NULL,};
 
+static int (*SavedSwappedMapWindowProc)(ClientPtr client);
+static int (*SavedSwappedMapSubwindowsProc)(ClientPtr client);
+static int (*SavedSwappedUnmapWindowProc)(ClientPtr client);
+static int (*SavedSwappedUnmapSubwindowsProc)(ClientPtr client);
+
 static DevPrivateKeyRec PanoramiXGCKeyRec;
 static DevPrivateKeyRec PanoramiXScreenKeyRec;
 
@@ -511,6 +516,15 @@ PanoramiXExtensionInit(void)
     for (i = 256; i--;)
         SavedProcVector[i] = ProcVector[i];
 
+    SavedSwappedMapWindowProc = SwappedProcVector[X_MapWindow];
+    SwappedProcVector[X_MapWindow] = PanoramiXMapWindow;
+    SavedSwappedMapSubwindowsProc = SwappedProcVector[X_MapSubwindows];
+    SwappedProcVector[X_MapSubwindows] = PanoramiXMapSubwindows;
+    SavedSwappedUnmapWindowProc = SwappedProcVector[X_UnmapWindow];
+    SwappedProcVector[X_UnmapWindow] = PanoramiXUnmapWindow;
+    SavedSwappedUnmapSubwindowsProc = SwappedProcVector[X_UnmapSubwindows];
+    SwappedProcVector[X_UnmapSubwindows] = PanoramiXUnmapSubwindows;
+
     ProcVector[X_CreateWindow] = PanoramiXCreateWindow;
     ProcVector[X_ChangeWindowAttributes] = PanoramiXChangeWindowAttributes;
     ProcVector[X_DestroyWindow] = PanoramiXDestroyWindow;
@@ -873,6 +887,10 @@ PanoramiXResetProc(ExtensionEntry * extEntry)
     screenInfo.numScreens = PanoramiXNumScreens;
     for (i = 256; i--;)
         ProcVector[i] = SavedProcVector[i];
+    SwappedProcVector[X_MapWindow] = SavedSwappedMapWindowProc;
+    SwappedProcVector[X_MapSubwindows] = SavedSwappedMapSubwindowsProc;
+    SwappedProcVector[X_UnmapWindow] = SavedSwappedUnmapWindowProc;
+    SwappedProcVector[X_UnmapSubwindows] = SavedSwappedUnmapSubwindowsProc;
 }
 
 int
