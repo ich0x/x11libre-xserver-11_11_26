@@ -114,6 +114,7 @@ NULL,};
 static int (*SavedSwappedCreateWindowProc)(ClientPtr client);
 static int (*SavedSwappedCreatePixmapProc)(ClientPtr client);
 static int (*SavedSwappedFreePixmapProc)(ClientPtr client);
+static int (*SavedSwappedPolyFillRectangleProc)(ClientPtr client);
 static int (*SavedSwappedDestroyWindowProc)(ClientPtr client);
 static int (*SavedSwappedChangeSaveSetProc)(ClientPtr client);
 static int (*SavedSwappedDestroySubwindowsProc)(ClientPtr client);
@@ -510,6 +511,8 @@ PanoramiXExtensionInit(void)
     SwappedProcVector[X_CreatePixmap] = PanoramiXCreatePixmap;
     SavedSwappedFreePixmapProc = SwappedProcVector[X_FreePixmap];
     SwappedProcVector[X_FreePixmap] = PanoramiXFreePixmap;
+    SavedSwappedPolyFillRectangleProc = SwappedProcVector[X_PolyFillRectangle];
+    SwappedProcVector[X_PolyFillRectangle] = PanoramiXPolyFillRectangle;
     SavedSwappedDestroyWindowProc = SwappedProcVector[X_DestroyWindow];
     SwappedProcVector[X_DestroyWindow] = PanoramiXDestroyWindow;
     SavedSwappedDestroySubwindowsProc = SwappedProcVector[X_DestroySubwindows];
@@ -874,6 +877,7 @@ PanoramiXResetProc(ExtensionEntry * extEntry)
     SwappedProcVector[X_CreateWindow] = SavedSwappedCreateWindowProc;
     SwappedProcVector[X_CreatePixmap] = SavedSwappedCreatePixmapProc;
     SwappedProcVector[X_FreePixmap] = SavedSwappedFreePixmapProc;
+    SwappedProcVector[X_PolyFillRectangle] = SavedSwappedPolyFillRectangleProc;
     SwappedProcVector[X_DestroyWindow] = SavedSwappedDestroyWindowProc;
     SwappedProcVector[X_DestroySubwindows] = SavedSwappedDestroySubwindowsProc;
     SwappedProcVector[X_ConfigureWindow] = SavedSwappedConfigureWindowProc;

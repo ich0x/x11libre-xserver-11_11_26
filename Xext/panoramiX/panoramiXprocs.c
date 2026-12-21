@@ -1877,6 +1877,9 @@ PanoramiXPolyFillRectangle(ClientPtr client)
     bool isRoot;
 
     X_REQUEST_HEAD_AT_LEAST(xPolyFillRectangleReq);
+    X_REQUEST_FIELD_CARD32(drawable);
+    X_REQUEST_FIELD_CARD32(gc);
+    X_REQUEST_REST_CARD16();
 
     result = dixLookupResourceByClass((void **) &draw, stuff->drawable,
                                       XRC_DRAWABLE, client, DixWriteAccess);

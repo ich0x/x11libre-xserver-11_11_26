@@ -280,6 +280,60 @@ class CreateGCRequest:
 
 
 @dataclass
+class PolyFillRectangleRequest:
+    """X11 PolyFillRectangle request (opcode 70)."""
+
+    drawable: int
+    gc: int
+    rectangles: list[tuple[int, int, int, int]]
+
+    def to_bytes(self, byte_order: str = "<") -> bytes:
+        payload = b"".join(
+            struct.pack(f"{byte_order}hhHH", x, y, width, height)
+            for x, y, width, height in self.rectangles
+        )
+        req_len = (12 + len(payload)) // 4
+        return (
+            struct.pack(
+                f"{byte_order}BBHII",
+                70,
+                0,
+                req_len,
+                self.drawable,
+                self.gc,
+            )
+            + payload
+        )
+
+
+@dataclass
+class GetImageRequest:
+    """X11 GetImage request (opcode 73)."""
+
+    drawable: int
+    x: int
+    y: int
+    width: int = 1
+    height: int = 1
+    plane_mask: int = 0xFFFFFFFF
+    format: int = 2
+
+    def to_bytes(self, byte_order: str = "<") -> bytes:
+        return struct.pack(
+            f"{byte_order}BBHIhhHHI",
+            73,
+            self.format,
+            5,
+            self.drawable,
+            self.x,
+            self.y,
+            self.width,
+            self.height,
+            self.plane_mask,
+        )
+
+
+@dataclass
 class ImageText8Request:
     """X11 ImageText8 request.
 

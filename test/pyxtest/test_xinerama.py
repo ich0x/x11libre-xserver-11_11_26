@@ -3,12 +3,16 @@
 # Tests for XINERAMA (PanoramiX / pseudoramiX) extension.
 
 import struct
+import sys
 
 import pytest
 from proto import xinerama
 from proto.x11 import (
     CreatePixmapRequest,
     FreePixmapRequest,
+    CreateGCRequest,
+    GetImageRequest,
+    PolyFillRectangleRequest,
     ChangeSaveSetRequest,
     ChangeWindowAttributesRequest,
     ConfigureWindowRequest,
@@ -434,6 +438,102 @@ class TestPanoramiXPixmapRequests:
             assert isinstance(response, X11Error) and response.error_code == 9, (
                 f"FreePixmap did not remove the pixmap: {response}"
             )
+            assert xvfb.is_alive, "Server crashed"
+        finally:
+            if swapped:
+                swapped.close()
+            native.close()
+
+
+class TestPanoramiXPolyFillRectangle:
+    @pytest.fixture
+    def xserver_args(self):
+        return [
+            "-screen",
+            "0",
+            "640x480x24",
+            "-screen",
+            "1",
+            "640x480x24",
+            "+xinerama",
+            "+byteswappedclients",
+        ]
+
+    @pytest.mark.swapped_client
+    def test_poly_fill_rectangle_swapped(self, xvfb):
+        native = RawX11Connection(xvfb.display_num)
+        swapped = None
+        try:
+            if not native.query_extension(Extension.XINERAMA):
+                pytest.skip("XINERAMA extension not available")
+
+            window = native.alloc_id()
+            native.send_request(
+                CreateWindowRequest(
+                    wid=window,
+                    parent=native.root_window,
+                    x=10,
+                    y=10,
+                    width=100,
+                    height=100,
+                    depth=native.root_depth,
+                    value_mask=0x0200,
+                )
+            )
+            native.send_request(MapWindowRequest(window=window))
+            native.send_request(bytes((43, 0, 1, 0)))
+            assert isinstance(native.recv_response(timeout=5.0), X11Reply)
+
+            gc = native.alloc_id()
+            native.send_request(
+                CreateGCRequest(
+                    cid=gc,
+                    drawable=window,
+                    values={1 << 2: 0x00FF0000},
+                )
+            )
+            native.send_request(bytes((43, 0, 1, 0)))
+            assert isinstance(native.recv_response(timeout=5.0), X11Reply)
+
+            swapped = RawX11Connection(xvfb.display_num, swapped=True)
+            swapped.send_request(
+                PolyFillRectangleRequest(
+                    drawable=window,
+                    gc=gc,
+                    rectangles=[(10, 10, 20, 20)],
+                )
+            )
+            swapped.send_request(bytes((43, 0, 0, 1)))
+            response = swapped.recv_response(timeout=5.0)
+            assert isinstance(response, X11Reply), (
+                f"PolyFillRectangle failed: {response}; "
+                f"window=0x{window:08x}, gc=0x{gc:08x}, "
+                f"resource=0x{getattr(response, 'resource_id', 0):08x}"
+            )
+
+            native.send_request(
+                GetImageRequest(
+                    drawable=window,
+                    x=10,
+                    y=10,
+                )
+            )
+            reply = native.recv_response(timeout=5.0)
+            assert isinstance(reply, X11Reply), f"GetImage failed: {reply}"
+            pixel = int.from_bytes(reply.data[32:36], byteorder=sys.byteorder)
+            assert pixel == 0x00FF0000
+
+            native.send_request(
+                GetImageRequest(
+                    drawable=window,
+                    x=40,
+                    y=10,
+                )
+            )
+            reply = native.recv_response(timeout=5.0)
+            assert isinstance(reply, X11Reply), f"GetImage failed: {reply}"
+            pixel = int.from_bytes(reply.data[32:36], byteorder=sys.byteorder)
+            assert pixel == 0
             assert xvfb.is_alive, "Server crashed"
         finally:
             if swapped:
